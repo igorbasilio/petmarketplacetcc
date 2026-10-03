@@ -1,0 +1,65 @@
+services:
+  banco:
+    image: postgres:17
+    container_name: pet_marketplace_banco
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: pet_marketplace
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pet_marketplace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: { context: ./backend }
+    container_name: pet_marketplace_backend
+    depends_on:
+      banco: { condition: service_healthy }
+    environment:
+      APP_NAME: Pet Marketplace TCC
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@banco:5432/pet_marketplace
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      FRONTEND_URL: http://localhost:5173
+    env_file:
+      - path: ./backend/.env
+        required: false
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/saude', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+    ports: ["8000:8000"]
+    volumes: ["./backend:/app"]
+  frontend:
+    build: { context: ./frontend }
+    container_name: pet_marketplace_frontend
+    depends_on: [backend]
+    environment:
+      VITE_API_URL: http://localhost:8000
+      CHOKIDAR_USEPOLLING: "true"
+    ports: ["5173:5173"]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+  tarefas:
+    build: { context: ./backend }
+    container_name: pet_marketplace_tarefas
+    depends_on:
+      backend: { condition: service_healthy }
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@banco:5432/pet_marketplace
+    command: python -m app.tarefas.executor
+    restart: unless-stopped
+    volumes: ["./backend:/app"]
+volumes:
+  dados_postgres:

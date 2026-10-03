@@ -1,0 +1,74 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { usarAutenticacao } from "../contexto/ContextoAutenticacao";
+import { ProvedorEstabelecimento } from "../contexto/ContextoEstabelecimento";
+import Aviso from "./Aviso";
+
+const linksTutor = [
+  ["/tutor", "Início"],
+  ["/tutor/pets", "Meus pets"],
+  ["/tutor/buscar", "Buscar serviços"],
+  ["/tutor/agendamentos", "Agendamentos"],
+  ["/tutor/avaliacoes", "Avaliações"],
+  ["/tutor/pagamentos", "Pagamentos"],
+  ["/notificacoes", "Notificações"],
+];
+const linksPrestador = [
+  ["/prestador", "Indicadores"],
+  ["/prestador/estabelecimento", "Estabelecimentos"],
+  ["/prestador/servicos", "Serviços"],
+  ["/prestador/disponibilidade", "Disponibilidade"],
+  ["/prestador/agendamentos", "Agenda"],
+  ["/prestador/avaliacoes", "Avaliações"],
+  ["/notificacoes", "Notificações"],
+];
+export default function Estrutura() {
+  const { usuario, sair, erroSessao } = usarAutenticacao();
+  const links = usuario.tipo === "TUTOR" ? linksTutor : linksPrestador;
+  return (
+    <ProvedorEstabelecimento>
+      <div className="app-shell">
+        <aside className="sidebar">
+          <div className="brand">
+            <span className="brand-icon">🐾</span>
+            <div>
+              <strong>Pet Marketplace</strong>
+              <small>Cuidados e serviços</small>
+            </div>
+          </div>
+          <nav aria-label="Menu principal">
+            {links.map(([destino, rotulo]) => (
+              <NavLink
+                key={destino}
+                to={destino}
+                end={destino === "/tutor" || destino === "/prestador"}
+                className={({ isActive }) =>
+                  isActive ? "nav-link active" : "nav-link"
+                }
+              >
+                {rotulo}
+              </NavLink>
+            ))}
+          </nav>
+          <button className="btn btn-ghost sidebar-logout" onClick={sair}>
+            Sair
+          </button>
+        </aside>
+        <main className="main-area">
+          <header className="topbar">
+            <div>
+              <small>Bem-vindo(a)</small>
+              <strong>{usuario.nome}</strong>
+            </div>
+            <span className="role-badge">
+              {usuario.tipo === "TUTOR" ? "Tutor" : "Prestador"}
+            </span>
+          </header>
+          <section className="page-content">
+            <Aviso erro={erroSessao} />
+            <Outlet />
+          </section>
+        </main>
+      </div>
+    </ProvedorEstabelecimento>
+  );
+}
