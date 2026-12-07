@@ -22,6 +22,7 @@ def distancia(latitude, longitude, destino_lat, destino_lon):
 
 
 def resposta(item, media=None, total=0, km=None):
+    endereco = item.estabelecimento.endereco_detalhado
     return {
         **{
             campo: getattr(item, campo)
@@ -37,7 +38,7 @@ def resposta(item, media=None, total=0, km=None):
             )
         },
         "nome_estabelecimento": item.estabelecimento.nome_fantasia,
-        "cidade": item.estabelecimento.cidade,
+        "cidade": endereco.cidade if endereco else None,
         "nota_media": media,
         "total_avaliacoes": total,
         "distancia_km": round(km, 2) if km is not None else None,
@@ -89,7 +90,7 @@ def buscar(
         select(Servico, medias.c.media, medias.c.total)
         .join(Servico.estabelecimento)
         .outerjoin(medias, medias.c.estab_id == Estabelecimento.id)
-        .options(joinedload(Servico.estabelecimento))
+        .options(joinedload(Servico.estabelecimento).joinedload(Estabelecimento.endereco_detalhado))
         .where(Servico.ativo.is_(True), Estabelecimento.ativo.is_(True))
     )
     if busca:

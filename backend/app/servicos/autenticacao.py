@@ -35,13 +35,9 @@ def cadastrar(banco, dados):
         banco.add(usuario)
         banco.flush()
         perfil = (
-            Tutor(usuario_id=usuario.id, cpf=documento)
+            Tutor(usuario_id=usuario.id)
             if dados.tipo == TipoUsuario.TUTOR
-            else PrestadorServico(
-                usuario_id=usuario.id,
-                tipo_documento="CPF" if len(documento) == 11 else "CNPJ",
-                numero_documento=documento,
-            )
+            else PrestadorServico(usuario_id=usuario.id)
         )
         banco.add(perfil)
         banco.commit()

@@ -5,7 +5,7 @@ if TYPE_CHECKING:
     from app.modelos.pagamento import Pagamento
     from app.modelos.pet import Pet
     from app.modelos.servico import Servico
-    from app.modelos.usuario import Usuario
+    from app.modelos.usuario import Tutor
 
 from datetime import datetime
 from decimal import Decimal
@@ -34,7 +34,7 @@ class Agendamento(Base):
         CheckConstraint("valor_contratado > 0", name="ck_agendamento_valor"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    tutor_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    tutor_id: Mapped[int] = mapped_column(ForeignKey("tutores.usuario_id"), index=True)
     pet_id: Mapped[int] = mapped_column(ForeignKey("pets.id"), index=True)
     estabelecimento_id: Mapped[int] = mapped_column(ForeignKey("estabelecimentos.id"), index=True)
     servico_id: Mapped[int] = mapped_column(ForeignKey("catalogo_servicos.id"), index=True)
@@ -47,7 +47,7 @@ class Agendamento(Base):
     observacoes: Mapped[str | None] = mapped_column(Text)
     chave_operacao: Mapped[str | None] = mapped_column(String(64))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora_utc)
-    tutor: Mapped["Usuario"] = relationship(back_populates="agendamentos", foreign_keys=[tutor_id])
+    tutor: Mapped["Tutor"] = relationship(back_populates="agendamentos", foreign_keys=[tutor_id])
     pet: Mapped["Pet"] = relationship(back_populates="agendamentos")
     servico: Mapped["Servico"] = relationship(back_populates="agendamentos")
     avaliacao: Mapped["Avaliacao | None"] = relationship(uselist=False)

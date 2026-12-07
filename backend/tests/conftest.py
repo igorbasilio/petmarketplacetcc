@@ -64,13 +64,9 @@ def ambiente():
         banco.flush()
         banco.add_all(
             [
-                Tutor(usuario_id=tutor.id, cpf=tutor.documento),
-                Tutor(usuario_id=outro.id, cpf=outro.documento),
-                PrestadorServico(
-                    usuario_id=prestador.id,
-                    tipo_documento="CNPJ",
-                    numero_documento=prestador.documento,
-                ),
+                Tutor(usuario_id=tutor.id),
+                Tutor(usuario_id=outro.id),
+                PrestadorServico(usuario_id=prestador.id),
             ]
         )
         estabelecimento = Estabelecimento(prestador_id=prestador.id, nome_fantasia="Pet Teste")

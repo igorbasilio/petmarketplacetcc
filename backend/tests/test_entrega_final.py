@@ -14,6 +14,7 @@ from app.modelos import (
     Endereco,
     Estabelecimento,
     Notificacao,
+    PrestadorServico,
     RecuperacaoSenha,
     Servico,
     SolicitacaoUrgencia,
@@ -52,6 +53,8 @@ def preparar_regiao(sessoes, ids):
             senha_hash="hash",
         )
         b.add_all([segunda, distante])
+        b.flush()
+        b.add(PrestadorServico(usuario_id=distante.id))
         b.flush()
         longe = Estabelecimento(prestador_id=distante.id, nome_fantasia="Loja distante")
         longe.endereco_detalhado = Endereco(latitude=0, longitude=0)

@@ -33,21 +33,24 @@ class Usuario(Base):
     atualizado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=agora_utc, onupdate=agora_utc
     )
-    pets: Mapped[list["Pet"]] = relationship(back_populates="tutor")
-    estabelecimentos: Mapped[list["Estabelecimento"]] = relationship(back_populates="prestador")
+
+
+class Tutor(Base):
+    __tablename__ = "tutores"
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True
+    )
+    pets: Mapped[list["Pet"]] = relationship(back_populates="tutor", passive_deletes=True)
     agendamentos: Mapped[list["Agendamento"]] = relationship(
         back_populates="tutor", foreign_keys="Agendamento.tutor_id"
     )
 
 
-class Tutor(Base):
-    __tablename__ = "tutores"
-    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), primary_key=True)
-    cpf: Mapped[str] = mapped_column(String(11), unique=True)
-
-
 class PrestadorServico(Base):
     __tablename__ = "prestadores_servico"
-    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), primary_key=True)
-    tipo_documento: Mapped[str] = mapped_column(String(4))
-    numero_documento: Mapped[str] = mapped_column(String(14), unique=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True
+    )
+    estabelecimentos: Mapped[list["Estabelecimento"]] = relationship(
+        back_populates="prestador", passive_deletes=True
+    )

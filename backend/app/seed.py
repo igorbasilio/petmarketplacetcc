@@ -33,7 +33,7 @@ def executar_seed():
             )
             banco.add(tutor)
             banco.flush()
-            banco.add(Tutor(usuario_id=tutor.id, cpf=tutor.documento))
+            banco.add(Tutor(usuario_id=tutor.id))
         if not prestador:
             prestador = Usuario(
                 nome="Prestador Demo",
@@ -44,13 +44,7 @@ def executar_seed():
             )
             banco.add(prestador)
             banco.flush()
-            banco.add(
-                PrestadorServico(
-                    usuario_id=prestador.id,
-                    tipo_documento="CNPJ",
-                    numero_documento=prestador.documento,
-                )
-            )
+            banco.add(PrestadorServico(usuario_id=prestador.id))
         loja = banco.scalar(
             select(Estabelecimento).where(Estabelecimento.prestador_id == prestador.id)
         )
@@ -61,12 +55,6 @@ def executar_seed():
                 telefone="61999999999",
                 descricao="Estabelecimento demonstrativo.",
                 tipo_estabelecimento="Pet shop",
-                cep="72000000",
-                endereco="Rua demonstrativa",
-                cidade="Brasília",
-                estado="DF",
-                latitude="-15.83",
-                longitude="-48.05",
             )
             loja.endereco_detalhado = Endereco(
                 cep="72000000",

@@ -14,7 +14,16 @@ from sqlalchemy.orm import sessionmaker
 
 from app.banco_dados import Base
 from app.esquemas.agendamento import CriarAgendamento
-from app.modelos import AgendaDisponibilidade, Estabelecimento, Pet, Servico, TipoUsuario, Usuario
+from app.modelos import (
+    AgendaDisponibilidade,
+    Estabelecimento,
+    Pet,
+    PrestadorServico,
+    Servico,
+    TipoUsuario,
+    Tutor,
+    Usuario,
+)
 from app.nucleo.tempo import FUSO_LOCAL
 from app.servicos.agendamentos import criar
 
@@ -50,6 +59,9 @@ def postgres():
             senha_hash="hash",
         )
         banco.add_all([tutor, prestador])
+        banco.flush()
+        banco.add(Tutor(usuario_id=tutor.id))
+        banco.add(PrestadorServico(usuario_id=prestador.id))
         banco.flush()
         loja = Estabelecimento(prestador_id=prestador.id, nome_fantasia="Teste concorrente")
         banco.add(loja)

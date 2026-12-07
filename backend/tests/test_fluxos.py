@@ -251,7 +251,22 @@ def test_bloqueio_disponibilidade_e_multiplos_estabelecimentos(ambiente):
     segundo = cliente.post(
         "/estabelecimentos", json={"nome_fantasia": "Segunda unidade"}, headers=prestador
     )
+    assert segundo.status_code == 422
+    segundo = cliente.post(
+        "/estabelecimentos",
+        json={
+            "nome_fantasia": "Segunda unidade",
+            "telefone": "61990000000",
+            "endereco_detalhado": {
+                "cep": "72000000", "logradouro": "Rua de Teste", "numero": "1",
+                "bairro": "Centro", "cidade": "Brasília", "uf": "DF",
+            },
+        },
+        headers=prestador,
+    )
     assert segundo.status_code == 201, segundo.text
+    assert segundo.json()["cep"] == "72000000"
+    assert segundo.json()["cidade"] == "Brasília"
     assert len(cliente.get("/estabelecimentos/meus", headers=prestador).json()) == 2
     assert (
         cliente.put(

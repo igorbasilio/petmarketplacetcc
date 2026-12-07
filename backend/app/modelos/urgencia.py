@@ -28,7 +28,7 @@ class SolicitacaoUrgencia(Base):
         CheckConstraint("raio_km > 0 AND raio_km <= 100", name="ck_urgencia_raio"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    tutor_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    tutor_id: Mapped[int] = mapped_column(ForeignKey("tutores.usuario_id"), index=True)
     pet_id: Mapped[int] = mapped_column(ForeignKey("pets.id"), index=True)
     descricao: Mapped[str] = mapped_column(Text)
     telefone_contato: Mapped[str] = mapped_column(String(20))

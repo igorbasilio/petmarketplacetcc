@@ -31,36 +31,12 @@ def salvar(banco, usuario, dados, identificador=None):
         if identificador
         else Estabelecimento(prestador_id=usuario.id)
     )
-    if dados.endereco_detalhado is not None:
-        endereco = dados.endereco_detalhado
-        if not all(
-            [
-                dados.telefone,
-                endereco.cep,
-                endereco.logradouro,
-                endereco.numero,
-                endereco.bairro,
-                endereco.cidade,
-                endereco.uf,
-            ]
-        ):
-            raise HTTPException(422, "Informe telefone e endereço completo do estabelecimento.")
-    valores = dados.model_dump(exclude={"endereco_detalhado"})
-    for campo, valor in valores.items():
-        setattr(
-            item,
-            campo,
-            str(valor) if campo in ("latitude", "longitude") and valor is not None else valor,
-        )
-    if dados.endereco_detalhado:
-        endereco = item.endereco_detalhado or Endereco()
-        for campo, valor in dados.endereco_detalhado.model_dump().items():
-            setattr(endereco, campo, valor)
-        item.endereco_detalhado = endereco
-        item.cep, item.endereco = endereco.cep, endereco.logradouro
-        item.cidade, item.estado = endereco.cidade, endereco.uf
-        item.latitude = str(endereco.latitude) if endereco.latitude is not None else None
-        item.longitude = str(endereco.longitude) if endereco.longitude is not None else None
+    for campo, valor in dados.model_dump(exclude={"endereco_detalhado"}).items():
+        setattr(item, campo, valor)
+    endereco = item.endereco_detalhado or Endereco()
+    for campo, valor in dados.endereco_detalhado.model_dump().items():
+        setattr(endereco, campo, valor)
+    item.endereco_detalhado = endereco
     banco.add(item)
     banco.commit()
     return item

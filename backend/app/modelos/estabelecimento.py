@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.modelos.servico import Servico
-    from app.modelos.usuario import Usuario
+    from app.modelos.usuario import PrestadorServico
 
 from datetime import datetime, time
 from decimal import Decimal
@@ -18,7 +18,7 @@ class Estabelecimento(Base):
     __tablename__ = "estabelecimentos"
     id: Mapped[int] = mapped_column(primary_key=True)
     prestador_id: Mapped[int] = mapped_column(
-        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True
+        ForeignKey("prestadores_servico.usuario_id", ondelete="CASCADE"), index=True
     )
     nome_fantasia: Mapped[str] = mapped_column(String(150))
     razao_social: Mapped[str | None] = mapped_column(String(180))
@@ -28,14 +28,7 @@ class Estabelecimento(Base):
     email_comercial: Mapped[str | None] = mapped_column(String(180))
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=agora_utc)
-    # Colunas legadas preservadas para compatibilidade com a primeira entrega.
-    cep: Mapped[str | None] = mapped_column(String(9))
-    endereco: Mapped[str | None] = mapped_column(String(220))
-    cidade: Mapped[str | None] = mapped_column(String(100))
-    estado: Mapped[str | None] = mapped_column(String(2))
-    latitude: Mapped[str | None] = mapped_column(String(30))
-    longitude: Mapped[str | None] = mapped_column(String(30))
-    prestador: Mapped["Usuario"] = relationship(back_populates="estabelecimentos")
+    prestador: Mapped["PrestadorServico"] = relationship(back_populates="estabelecimentos")
     servicos: Mapped[list["Servico"]] = relationship(back_populates="estabelecimento")
     endereco_detalhado: Mapped["Endereco | None"] = relationship(
         cascade="all, delete-orphan", uselist=False
@@ -51,7 +44,7 @@ class Endereco(Base):
         ForeignKey("estabelecimentos.id", ondelete="CASCADE"), unique=True
     )
     cep: Mapped[str | None] = mapped_column(String(8))
-    logradouro: Mapped[str | None] = mapped_column(String(180))
+    logradouro: Mapped[str | None] = mapped_column(String(220))
     numero: Mapped[str | None] = mapped_column(String(20))
     complemento: Mapped[str | None] = mapped_column(String(100))
     bairro: Mapped[str | None] = mapped_column(String(100))

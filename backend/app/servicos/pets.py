@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.modelos import Agendamento, AlergiaPet, Pet, SolicitacaoUrgencia, agora_utc
-from app.nucleo.tempo import utc
+from app.nucleo.tempo import FUSO_LOCAL
 from app.repositorios.acesso import pet_do_tutor
 from app.repositorios.agendamentos import STATUS_ATIVOS
 
@@ -17,7 +17,7 @@ def salvar(banco, usuario, dados, identificador=None):
         if identificador
         else Pet(tutor_id=usuario.id)
     )
-    if dados.data_nascimento and utc(dados.data_nascimento) > agora_utc():
+    if dados.data_nascimento and dados.data_nascimento > agora_utc().astimezone(FUSO_LOCAL).date():
         raise HTTPException(422, "A data de nascimento não pode estar no futuro.")
     if identificador and not dados.ativo:
         ativo = banco.scalar(
@@ -27,7 +27,7 @@ def salvar(banco, usuario, dados, identificador=None):
         )
         if ativo:
             raise HTTPException(409, "Cancele ou conclua os atendimentos antes de inativar o pet.")
-    for campo, valor in dados.model_dump().items():
+    for campo, valor in dados.model_dump(exclude={"alergias"}).items():
         setattr(item, campo, valor)
     item.alergias_registradas = [
         AlergiaPet(descricao=texto.strip())

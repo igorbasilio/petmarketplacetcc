@@ -20,9 +20,7 @@ export default function FormularioPet({ inicial, aoSalvar, executando }) {
     aoSalvar({
       ...form,
       peso: form.peso ? Number(form.peso) : null,
-      data_nascimento: form.data_nascimento
-        ? `${form.data_nascimento}T00:00:00-03:00`
-        : null,
+      data_nascimento: form.data_nascimento || null,
     });
   }
   return (
