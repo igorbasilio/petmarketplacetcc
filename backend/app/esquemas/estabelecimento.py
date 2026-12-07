@@ -30,7 +30,7 @@ class SalvarEstabelecimento(Esquema):
     razao_social: str | None = Field(default=None, max_length=180)
     tipo_estabelecimento: str = Field(default="Pet shop", min_length=2, max_length=80)
     telefone: str | None = Field(default=None, max_length=20)
-    email_comercial: EmailStr | None = None
+    email_comercial: EmailStr | None = Field(default=None, max_length=180)
     ativo: bool = True
     endereco_detalhado: DadosEndereco | None = None
     # Contrato legado ainda aceito; novos formulários utilizam endereco_detalhado.

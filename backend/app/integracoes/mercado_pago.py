@@ -37,6 +37,19 @@ class MercadoPago:
                 "Não foi possível confirmar a operação no Mercado Pago. Consulte o status antes de tentar novamente.",
             )
 
+    def validar_ambiente(self, dados):
+        # Checkout Pro de contas de teste pode retornar live_mode=true.
+        # Identifica o recebedor pela conta autenticada, sem confiar no navegador.
+        conta = self.requisitar("GET", "/users/me")
+        if not conta.get("id") or str(dados.get("collector_id")) != str(conta["id"]):
+            raise HTTPException(409, "O pagamento pertence a outra conta recebedora.")
+        conta_teste = "test_user" in (conta.get("tags") or [])
+        if configuracoes.pagamento_sandbox:
+            if not conta_teste:
+                raise HTTPException(409, "O ambiente de teste exige uma conta recebedora de teste.")
+        elif conta_teste or dados.get("live_mode") is not True:
+            raise HTTPException(409, "O pagamento pertence a outro ambiente.")
+
     def criar_checkout(self, pagamento, agendamento):
         retorno = configuracoes.url_frontend.rstrip("/") + "/tutor/pagamentos"
         dados = {
@@ -124,8 +137,9 @@ def validar_assinatura(identificador, request_id, assinatura):
 
 
 def url_checkout(dados):
-    campo = "sandbox_init_point" if configuracoes.pagamento_sandbox else "init_point"
-    url = dados.get(campo)
+    # Contas de teste usam init_point; sandbox_init_point não é funcional.
+    # PAYMENT_SANDBOX continua validando a conta recebedora na confirmação.
+    url = dados.get("init_point")
     # URL fornecida pelo provedor deve apontar para um domínio dele.
     host = (urlparse(url or "").hostname or "").lower()
     if (

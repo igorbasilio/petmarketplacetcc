@@ -8,26 +8,22 @@ from app.modelos import TipoUsuario
 
 class SolicitacaoCadastro(Esquema):
     nome: str = Field(min_length=3, max_length=120)
-    email: EmailStr
-    senha: Annotated[str, StringConstraints(strip_whitespace=False)] = Field(
-        min_length=8, max_length=72
-    )
+    email: EmailStr = Field(max_length=180)
+    senha: Annotated[str, StringConstraints(strip_whitespace=False)] = Field(min_length=8)
     tipo: TipoUsuario
     documento: str = Field(min_length=11, max_length=18)
     telefone: str | None = Field(default=None, max_length=20)
 
 
 class SolicitacaoLogin(Esquema):
-    email: EmailStr
-    senha: Annotated[str, StringConstraints(strip_whitespace=False)] = Field(
-        min_length=1, max_length=72
-    )
+    email: EmailStr = Field(max_length=180)
+    senha: Annotated[str, StringConstraints(strip_whitespace=False)] = Field(min_length=1)
 
 
 class RespostaUsuario(Esquema):
     id: int
     nome: str
-    email: EmailStr
+    email: EmailStr = Field(max_length=180)
     tipo: TipoUsuario
     documento: str
     ativo: bool
@@ -41,11 +37,9 @@ class RespostaToken(Esquema):
 
 
 class SolicitarRecuperacao(Esquema):
-    email: EmailStr
+    email: EmailStr = Field(max_length=180)
 
 
 class RedefinirSenha(Esquema):
     token: str = Field(min_length=32, max_length=200)
-    senha: Annotated[str, StringConstraints(strip_whitespace=False)] = Field(
-        min_length=8, max_length=72
-    )
+    senha: Annotated[str, StringConstraints(strip_whitespace=False)] = Field(min_length=8)

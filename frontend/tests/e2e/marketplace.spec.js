@@ -3,10 +3,15 @@ import { test, expect } from "@playwright/test";
 const sufixo = Date.now();
 const loja = `Loja QA ${sufixo}`;
 const servico = `Banho QA ${sufixo}`;
+const categoria = `Cuidados QA ${sufixo}`;
 function segundaFutura() {
   const data = new Date();
   data.setDate(data.getDate() + ((8 - data.getDay()) % 7 || 7));
-  return data.toISOString().slice(0, 10);
+  return [
+    data.getFullYear(),
+    String(data.getMonth() + 1).padStart(2, "0"),
+    String(data.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 const dia = segundaFutura();
 async function entrar(page, perfil) {
@@ -21,6 +26,18 @@ async function entrar(page, perfil) {
 async function sair(page) {
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
+}
+
+async function localizarDispositivo(page) {
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: -15.83, longitude: -48.05 });
+  await page
+    .getByRole("button", { name: "Usar minha localização", exact: true })
+    .click();
+  await expect(
+    page.getByText("Localização do dispositivo definida.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Latitude|Longitude/)).toHaveCount(0);
 }
 
 test("prestador configura unidade e tutor reserva, acompanha e avalia", async ({
@@ -42,8 +59,7 @@ test("prestador configura unidade e tutor reserva, acompanha e avalia", async ({
   await page.getByLabel("Bairro", { exact: true }).fill("Centro");
   await page.getByLabel("Cidade", { exact: true }).fill("Brasília");
   await page.getByLabel("UF", { exact: true }).fill("DF");
-  await page.getByLabel("Latitude (opcional)", { exact: true }).fill("-15.83");
-  await page.getByLabel("Longitude (opcional)", { exact: true }).fill("-48.05");
+  await localizarDispositivo(page);
   await page.getByRole("button", { name: "Salvar estabelecimento" }).click();
   await expect(page.locator(".alert.success")).toContainText(
     "Estabelecimento salvo",
@@ -55,6 +71,7 @@ test("prestador configura unidade e tutor reserva, acompanha e avalia", async ({
   await page.getByRole("link", { name: "Serviços", exact: true }).click();
   await page.getByRole("button", { name: "+ Novo serviço" }).click();
   await page.getByLabel("Nome", { exact: true }).fill(servico);
+  await page.getByLabel("Categoria", { exact: true }).fill(categoria);
   await page.getByLabel("Preço (R$)", { exact: true }).fill("75");
   await page.getByRole("button", { name: "Salvar serviço" }).click();
   await expect(
@@ -83,6 +100,15 @@ test("prestador configura unidade e tutor reserva, acompanha e avalia", async ({
     .getByRole("link", { name: "Buscar serviços", exact: true })
     .first()
     .click();
+  const categorias = page.getByRole("combobox", {
+    name: "Categoria",
+    exact: true,
+  });
+  await expect(categorias).toContainText(categoria);
+  await expect(
+    page.getByRole("textbox", { name: "Categoria", exact: true }),
+  ).toHaveCount(0);
+  await categorias.selectOption(categoria);
   await page.getByLabel("Serviço", { exact: true }).fill(servico);
   await page.getByLabel("Disponível no dia", { exact: true }).fill(dia);
   await page
@@ -129,10 +155,12 @@ test("prestador configura unidade e tutor reserva, acompanha e avalia", async ({
     .click();
   await page
     .getByLabel("Comentário (opcional)", { exact: true })
-    .fill("Avaliação de validação da interface.");
+    .fill(`Avaliação de validação ${sufixo}`);
   await page.getByRole("button", { name: "Enviar avaliação" }).click();
   await expect(
-    page.getByText("Avaliação de validação da interface."),
+    page
+      .locator("article")
+      .getByText(`Avaliação de validação ${sufixo}`, { exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Notificações", exact: true }).click();
   await expect(
@@ -142,6 +170,12 @@ test("prestador configura unidade e tutor reserva, acompanha e avalia", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Marcar como lida" }).first().click();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Marcar todas como lidas", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Marcar como lida", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("layout cabe em telas de 360, 768 e 1366 pixels", async ({ page }) => {
@@ -153,6 +187,7 @@ test("layout cabe em telas de 360, 768 e 1366 pixels", async ({ page }) => {
       "/tutor/buscar",
       "/tutor/agendamentos",
       "/tutor/pagamentos",
+      "/urgencias",
     ]) {
       await page.goto(caminho);
       await expect(page.locator(".page-content")).toBeVisible();
@@ -165,7 +200,7 @@ test("layout cabe em telas de 360, 768 e 1366 pixels", async ({ page }) => {
   }
 });
 
-test("cadastro rejeita CPF inválido e recuperação sem SMTP informa indisponibilidade", async ({
+test("cadastro rejeita CPF inválido e recuperação comunica solicitação", async ({
   page,
 }) => {
   await page.goto("/cadastro");
@@ -175,12 +210,248 @@ test("cadastro rejeita CPF inválido e recuperação sem SMTP informa indisponib
     .fill(`cadastro-${sufixo}@teste.com`);
   await page.getByLabel("CPF", { exact: true }).fill("11111111111");
   await page
-    .getByLabel("Senha (8 a 72 caracteres)", { exact: true })
+    .getByLabel("Senha (mínimo de 8 caracteres)", { exact: true })
     .fill("12345678");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("alert")).toContainText("válido");
   await page.goto("/recuperar-senha");
   await page.getByLabel("E-mail").fill("tutor@demo.com");
   await page.getByRole("button", { name: "Enviar instruções" }).click();
-  await expect(page.getByRole("alert")).toContainText("configuração");
+  await expect(page.locator(".alert.success")).toContainText("instruções");
+});
+
+test("urgência alerta prestador automaticamente e encerramento retira o pedido", async ({
+  page,
+  browser,
+}) => {
+  const prestador = await browser.newPage();
+  await entrar(prestador, "prestador");
+  await prestador.goto("/urgencias");
+  await entrar(page, "tutor");
+  await page.goto("/urgencias");
+  await page
+    .getByRole("button", { name: "Nova solicitação", exact: true })
+    .click();
+  const descricao = `Solicitação regional QA ${sufixo}`;
+  await page
+    .getByLabel("Telefone para contato", { exact: true })
+    .fill("61999999999");
+  await page
+    .getByLabel("Descrição da solicitação", { exact: true })
+    .fill(descricao);
+  await page
+    .getByRole("button", { name: "Enviar solicitação", exact: true })
+    .click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "Localize o endereço",
+  );
+  await localizarDispositivo(page);
+  await page
+    .getByRole("button", { name: "Enviar solicitação", exact: true })
+    .click();
+  await expect(page.locator(".alert.success")).toContainText(
+    "Solicitação registrada",
+  );
+  await expect(prestador.getByText(descricao, { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(prestador.getByText("Contato do tutor:")).toBeVisible();
+  await expect(
+    prestador
+      .getByRole("link", { name: "Notificações", exact: true })
+      .locator(".nav-count"),
+  ).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .locator("article")
+    .filter({ hasText: descricao })
+    .getByRole("button", { name: "Encerrar solicitação" })
+    .click();
+  await expect(prestador.getByText(descricao, { exact: true })).toHaveCount(0, {
+    timeout: 15000,
+  });
+  await prestador.close();
+});
+
+function cpfDeTeste() {
+  let d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  for (const n of [9, 10]) {
+    const r = (d.reduce((s, v, i) => s + v * (n + 1 - i), 0) * 10) % 11;
+    d.push(r === 10 ? 0 : r);
+  }
+  return d.join("");
+}
+
+test("recuperação entrega e-mail por SMTP e link redefine a senha", async ({
+  page,
+  request,
+}) => {
+  const email = `recuperacao-${sufixo}@demo.com`;
+  const antiga = "SenhaAnterior123",
+    nova = "NovaSenha456".repeat(8);
+  const cadastro = await request.post(
+    "http://localhost:8010/autenticacao/cadastro",
+    {
+      data: {
+        nome: "Validação de recuperação",
+        email,
+        senha: antiga,
+        documento: cpfDeTeste(),
+        tipo: "TUTOR",
+      },
+    },
+  );
+  expect(cadastro.status()).toBe(201);
+  const login = await request.post("http://localhost:8010/autenticacao/login", {
+    data: { email, senha: antiga },
+  });
+  const sessaoAntiga = (await login.json()).token_acesso;
+  await page.goto("/recuperar-senha");
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page
+    .getByRole("button", { name: "Enviar instruções", exact: true })
+    .click();
+  await expect(page.locator(".alert.success")).toContainText("instruções");
+  let mensagem;
+  await expect
+    .poll(async () => {
+      const busca = await request.get("http://localhost:8025/api/v1/search", {
+        params: { query: `to:${email}` },
+      });
+      const itens = (await busca.json()).messages || [];
+      mensagem = itens[0];
+      return itens.length;
+    })
+    .toBeGreaterThan(0);
+  const conteudo = await request.get(
+    `http://localhost:8025/api/v1/message/${mensagem.ID}`,
+  );
+  const link = (await conteudo.json()).Text.match(
+    /http[^\s]+redefinir-senha\?token=[^\s]+/,
+  )[0];
+  await page.goto(link);
+  await page.getByLabel("Nova senha", { exact: true }).fill(nova);
+  await page.getByLabel("Confirmar senha", { exact: true }).fill(nova);
+  await page.getByRole("button", { name: "Salvar senha", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  const antigaRejeitada = await request.post(
+    "http://localhost:8010/autenticacao/login",
+    { data: { email, senha: antiga } },
+  );
+  expect(antigaRejeitada.status()).toBe(401);
+  const sessaoRevogada = await request.get(
+    "http://localhost:8010/autenticacao/eu",
+    { headers: { Authorization: `Bearer ${sessaoAntiga}` } },
+  );
+  expect(sessaoRevogada.status()).toBe(401);
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByLabel("Senha", { exact: true }).fill(nova);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/tutor$/);
+  await page.goto(link);
+  await page.getByLabel("Nova senha", { exact: true }).fill("OutraSenha789");
+  await page
+    .getByLabel("Confirmar senha", { exact: true })
+    .fill("OutraSenha789");
+  await page.getByRole("button", { name: "Salvar senha", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("inválido ou expirado");
+});
+
+test("localização por endereço envia localização internamente e modal de urgência cabe no celular", async ({
+  page,
+}, testInfo) => {
+  await entrar(page, "tutor");
+  await page.goto("/tutor/buscar");
+  await page.route("**/localizacao?*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          descricao: "Praça da Sé, São Paulo",
+          latitude: -23.55,
+          longitude: -46.63,
+        },
+      ],
+    }),
+  );
+  await page.getByLabel("CEP ou endereço", { exact: true }).fill("01001-000");
+  await page
+    .getByRole("button", { name: "Localizar endereço", exact: true })
+    .click();
+  await expect(
+    page.getByText("Praça da Sé, São Paulo", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Latitude|Longitude/)).toHaveCount(0);
+  const buscaLocalizada = page.waitForRequest((req) => {
+    const url = new URL(req.url());
+    return (
+      url.pathname === "/servicos" &&
+      url.searchParams.get("latitude") === "-23.55"
+    );
+  });
+  await page
+    .getByRole("button", { name: "Buscar serviços", exact: true })
+    .click();
+  const urlBusca = new URL((await buscaLocalizada).url());
+  expect(urlBusca.searchParams.get("longitude")).toBe("-46.63");
+  await page
+    .getByLabel("CEP ou endereço", { exact: true })
+    .fill("Outro endereço");
+  const buscaSemLocalizacao = page.waitForRequest((req) => {
+    const url = new URL(req.url());
+    return url.pathname === "/servicos" && !url.searchParams.has("latitude");
+  });
+  await page
+    .getByRole("button", { name: "Buscar serviços", exact: true })
+    .click();
+  expect(
+    new URL((await buscaSemLocalizacao).url()).searchParams.has("longitude"),
+  ).toBe(false);
+  await page.screenshot({
+    path: testInfo.outputPath("localizacao.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/urgencias");
+  await page
+    .getByRole("button", { name: "Nova solicitação", exact: true })
+    .click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toBeVisible();
+  expect(
+    await modal.evaluate((e) => e.scrollWidth <= e.clientWidth),
+  ).toBeTruthy();
+  await modal
+    .getByRole("button", { name: "Enviar solicitação", exact: true })
+    .scrollIntoViewIfNeeded();
+  await expect(
+    modal.getByRole("button", { name: "Enviar solicitação", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("urgencia-mobile.png"),
+    fullPage: true,
+  });
+});
+
+test("cadastro informa somente o mínimo e aceita senha acima de 72 caracteres", async ({
+  page,
+}) => {
+  const email = `senha-longa-${sufixo}@demo.com`;
+  const senha = "SenhaLonga123".repeat(8);
+  await page.goto("/cadastro");
+  await page
+    .getByLabel("Nome", { exact: true })
+    .fill("Cadastro com senha longa");
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByLabel("CPF", { exact: true }).fill(cpfDeTeste());
+  const campoSenha = page.getByLabel("Senha (mínimo de 8 caracteres)", {
+    exact: true,
+  });
+  await expect(campoSenha).not.toHaveAttribute("maxlength");
+  await campoSenha.fill(senha);
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByLabel("Senha", { exact: true }).fill(senha);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/tutor$/);
 });

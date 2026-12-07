@@ -111,3 +111,40 @@ def test_reservas_simultaneas_serializadas(postgres, mesma_chave):
         assert resultados[0][1] == resultados[1][1]
     else:
         assert sorted(status for status, _ in resultados) == [201, 409]
+
+
+@pytest.mark.parametrize("mesma_chave", [False, True])
+def test_urgencias_simultaneas_nao_duplicam_pedido(postgres, mesma_chave):
+    from app.esquemas.urgencia import CriarUrgencia
+    from app.servicos.urgencias import criar as criar_urgencia
+
+    sessoes, (tutor_id, pet_id, _) = postgres
+    barreira = Barrier(2)
+    chave = str(uuid4())
+
+    def solicitar(indice):
+        with sessoes() as banco:
+            usuario = banco.get(Usuario, tutor_id)
+            dados = CriarUrgencia(
+                pet_id=pet_id,
+                descricao="Solicitação concorrente de atendimento.",
+                telefone_contato="61999999999",
+                latitude=-15.83,
+                longitude=-48.05,
+                raio_km=20,
+                chave_operacao=chave if mesma_chave else str(uuid4()),
+            )
+            barreira.wait(timeout=5)
+            try:
+                return 201, criar_urgencia(banco, usuario, dados)["id"]
+            except HTTPException as erro:
+                banco.rollback()
+                return erro.status_code, None
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        resultados = list(executor.map(solicitar, (0, 1)))
+    if mesma_chave:
+        assert [status for status, _ in resultados] == [201, 201]
+        assert resultados[0][1] == resultados[1][1]
+    else:
+        assert sorted(status for status, _ in resultados) == [201, 409]

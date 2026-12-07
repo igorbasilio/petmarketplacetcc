@@ -2,6 +2,10 @@ import { NavLink, Outlet } from "react-router-dom";
 import { usarAutenticacao } from "../contexto/ContextoAutenticacao";
 import { ProvedorEstabelecimento } from "../contexto/ContextoEstabelecimento";
 import Aviso from "./Aviso";
+import {
+  ProvedorNotificacoes,
+  usarNotificacoes,
+} from "../contexto/ContextoNotificacoes";
 
 const linksTutor = [
   ["/tutor", "Início"],
@@ -10,6 +14,7 @@ const linksTutor = [
   ["/tutor/agendamentos", "Agendamentos"],
   ["/tutor/avaliacoes", "Avaliações"],
   ["/tutor/pagamentos", "Pagamentos"],
+  ["/urgencias", "Urgências"],
   ["/notificacoes", "Notificações"],
 ];
 const linksPrestador = [
@@ -19,9 +24,11 @@ const linksPrestador = [
   ["/prestador/disponibilidade", "Disponibilidade"],
   ["/prestador/agendamentos", "Agenda"],
   ["/prestador/avaliacoes", "Avaliações"],
+  ["/urgencias", "Urgências da região"],
   ["/notificacoes", "Notificações"],
 ];
-export default function Estrutura() {
+function ConteudoEstrutura() {
+  const { naoLidas } = usarNotificacoes();
   const { usuario, sair, erroSessao } = usarAutenticacao();
   const links = usuario.tipo === "TUTOR" ? linksTutor : linksPrestador;
   return (
@@ -41,11 +48,17 @@ export default function Estrutura() {
                 key={destino}
                 to={destino}
                 end={destino === "/tutor" || destino === "/prestador"}
+                aria-label={rotulo}
                 className={({ isActive }) =>
                   isActive ? "nav-link active" : "nav-link"
                 }
               >
                 {rotulo}
+                {destino === "/notificacoes" && naoLidas > 0 && (
+                  <span className="nav-count" aria-hidden="true">
+                    {naoLidas}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -70,5 +83,13 @@ export default function Estrutura() {
         </main>
       </div>
     </ProvedorEstabelecimento>
+  );
+}
+
+export default function Estrutura() {
+  return (
+    <ProvedorNotificacoes>
+      <ConteudoEstrutura />
+    </ProvedorNotificacoes>
   );
 }

@@ -13,15 +13,17 @@ from app.rotas import (
     avaliacoes,
     estabelecimentos,
     indicadores,
+    localizacao,
     notificacoes,
     pagamentos,
     pets,
     servicos,
+    urgencias,
 )
 
 app = FastAPI(
     title=configuracoes.nome_aplicacao,
-    version="0.7.0",
+    version="1.0.0",
     description="Marketplace pet: gestão, disponibilidade e atendimento.",
 )
 app.add_middleware(
@@ -36,6 +38,8 @@ for modulo in (
     estabelecimentos,
     pets,
     servicos,
+    localizacao,
+    urgencias,
     agendamentos,
     avaliacoes,
     notificacoes,

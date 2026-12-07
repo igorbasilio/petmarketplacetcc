@@ -1,0 +1,17 @@
+# Use depois de docker-compose.demonstracao.yml para manter o banco de demonstração.
+# Credenciais apenas em backend/.env.gmail (ignorado pelo Git).
+x-email-gmail: &email-gmail
+  SMTP_HOST: smtp.gmail.com
+  SMTP_PORT: 587
+  SMTP_TLS: "true"
+  SMTP_USER: ${GMAIL_USER:?Preencha GMAIL_USER em backend/.env.gmail}
+  SMTP_PASSWORD: ${GMAIL_APP_PASSWORD:?Preencha GMAIL_APP_PASSWORD em backend/.env.gmail}
+  SMTP_FROM: ${GMAIL_USER:?Preencha GMAIL_USER em backend/.env.gmail}
+
+services:
+  backend:
+    environment:
+      <<: *email-gmail
+  tarefas:
+    environment:
+      <<: *email-gmail

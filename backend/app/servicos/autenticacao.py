@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from fastapi import HTTPException
@@ -86,8 +87,14 @@ def solicitar_recuperacao(banco, email):
             )
         )
         banco.flush()
-        enviar_recuperacao(usuario.email, token)
-        banco.commit()
+        try:
+            enviar_recuperacao(usuario.email, token)
+            banco.commit()
+        except HTTPException:
+            banco.rollback()
+            logging.getLogger(__name__).warning(
+                "Envio de recuperação indisponível; nenhuma senha foi alterada."
+            )
     return {"mensagem": "Se houver uma conta ativa para esse e-mail, enviaremos as instruções."}
 
 

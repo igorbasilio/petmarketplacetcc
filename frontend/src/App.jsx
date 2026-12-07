@@ -17,6 +17,7 @@ import Agendamentos from "./paginas/Agendamentos";
 import Avaliacoes from "./paginas/Avaliacoes";
 import Pagamentos from "./paginas/Pagamentos";
 import Notificacoes from "./paginas/Notificacoes";
+import Urgencias from "./paginas/Urgencias";
 
 function RedirecionarInicio() {
   const { usuario, carregando } = usarAutenticacao();
@@ -94,6 +95,7 @@ export default function App() {
           path="/prestador/avaliacoes"
           element={protegido("PRESTADOR", <Avaliacoes />)}
         />
+        <Route path="/urgencias" element={<Urgencias />} />
         <Route path="/notificacoes" element={<Notificacoes />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

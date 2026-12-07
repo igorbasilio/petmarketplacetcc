@@ -1,9 +1,9 @@
 from decimal import Decimal
+from urllib.parse import urlparse
 
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.config import configuracoes
 from app.integracoes.mercado_pago import MercadoPago, url_checkout
 from app.modelos import Agendamento, Pagamento, StatusAgendamento, agora_utc
 from app.nucleo.tempo import utc
@@ -42,6 +42,15 @@ def criar_checkout(banco, usuario, agendamento_id):
         if pagamento.status in ("APROVADO", "ESTORNADO", "ESTORNO_PENDENTE", "CANCELADO"):
             raise HTTPException(409, "Não é possível iniciar outra cobrança para esse atendimento.")
         if pagamento.checkout_url:
+            # Atualiza links legados consultando a mesma preferência, sem nova cobrança.
+            if (urlparse(pagamento.checkout_url).hostname or "").startswith("sandbox."):
+                if not pagamento.preferencia_id:
+                    raise HTTPException(409, "A preferência do pagamento precisa ser verificada.")
+                dados = gateway.requisitar(
+                    "GET", f"/checkout/preferences/{pagamento.preferencia_id}"
+                )
+                pagamento.checkout_url = url_checkout(dados)
+                banco.commit()
             return pagamento
         # Resultado desconhecido: reconciliar a mesma operação, jamais criar uma segunda.
         dados = gateway.recuperar_checkout(pagamento)
@@ -80,8 +89,7 @@ def aplicar_resultado(banco, pagamento, dados):
         or Decimal(str(dados.get("transaction_amount", 0))) != pagamento.valor
     ):
         raise HTTPException(409, "Valor ou moeda incompatível com o atendimento.")
-    if bool(dados.get("live_mode", False)) == configuracoes.pagamento_sandbox:
-        raise HTTPException(409, "O pagamento pertence a outro ambiente.")
+    gateway.validar_ambiente(dados)
     agendamento = banco.get(Agendamento, pagamento.agendamento_id)
     bloquear_recursos(banco, agendamento.estabelecimento_id, agendamento.pet_id)
     banco.refresh(agendamento)

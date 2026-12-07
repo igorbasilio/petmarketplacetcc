@@ -1,9 +1,8 @@
+import { mensagemValidacao } from "./utilitarios/validacaoApi";
 export function erroApi(erro) {
   const detalhe = erro?.response?.data?.detail;
   if (Array.isArray(detalhe)) {
-    return detalhe
-      .map((item) => `${item.loc?.slice(1).join(".") || "Campo"}: ${item.msg}`)
-      .join(" • ");
+    return detalhe.map(mensagemValidacao).join(" • ");
   }
   return typeof detalhe === "string"
     ? detalhe

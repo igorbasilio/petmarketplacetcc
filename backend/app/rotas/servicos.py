@@ -41,6 +41,11 @@ def buscar(
     )
 
 
+@roteador.get("/categorias", response_model=list[str])
+def categorias(banco: Session = Depends(obter_banco)):
+    return catalogo.listar_categorias(banco)
+
+
 @roteador.get("/meus", response_model=list[RespostaServico])
 def meus(
     estabelecimento_id: int | None = None,

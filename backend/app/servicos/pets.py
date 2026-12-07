@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.modelos import Agendamento, AlergiaPet, Pet, agora_utc
+from app.modelos import Agendamento, AlergiaPet, Pet, SolicitacaoUrgencia, agora_utc
 from app.nucleo.tempo import utc
 from app.repositorios.acesso import pet_do_tutor
 from app.repositorios.agendamentos import STATUS_ATIVOS
@@ -41,7 +41,9 @@ def salvar(banco, usuario, dados, identificador=None):
 
 def excluir(banco, usuario, identificador):
     item = pet_do_tutor(banco, identificador, usuario.id, True)
-    if item.agendamentos:
+    if item.agendamentos or banco.scalar(
+        select(SolicitacaoUrgencia.id).where(SolicitacaoUrgencia.pet_id == item.id).limit(1)
+    ):
         raise HTTPException(
             409, "O pet possui histórico de agendamentos. Use a opção de inativação."
         )

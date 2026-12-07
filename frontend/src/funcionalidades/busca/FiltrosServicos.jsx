@@ -1,9 +1,12 @@
 import { useState } from "react";
 import Campo from "../../componentes/Campo";
 import Aviso from "../../componentes/Aviso";
-import { obterLocalizacao } from "../../servicos/localizacao";
+import usarConsulta from "../../hooks/usarConsulta";
+import { listarCategorias } from "../../servicos/catalogo";
+import LocalizacaoPorEndereco from "./LocalizacaoPorEndereco";
 
 export default function FiltrosServicos({ aoBuscar, carregando }) {
+  const categorias = usarConsulta(listarCategorias);
   const [form, setForm] = useState({
     busca: "",
     categoria: "",
@@ -15,22 +18,8 @@ export default function FiltrosServicos({ aoBuscar, carregando }) {
     longitude: "",
     dia: "",
   });
-  const [erro, setErro] = useState("");
-  const [localizando, setLocalizando] = useState(false);
   const campo = (nome, valor) =>
     setForm((atual) => ({ ...atual, [nome]: valor }));
-  async function localizar() {
-    setErro("");
-    setLocalizando(true);
-    try {
-      const coordenadas = await obterLocalizacao();
-      setForm((atual) => ({ ...atual, ...coordenadas }));
-    } catch (falha) {
-      setErro(falha.message);
-    } finally {
-      setLocalizando(false);
-    }
-  }
   function enviar(evento) {
     evento.preventDefault();
     aoBuscar(
@@ -41,8 +30,18 @@ export default function FiltrosServicos({ aoBuscar, carregando }) {
   }
   return (
     <section className="panel">
-      <Aviso erro={erro} />
       <form className="form-grid" onSubmit={enviar}>
+        <LocalizacaoPorEndereco
+          localizada={form.latitude !== "" && form.longitude !== ""}
+          aoLocalizar={(dados) =>
+            setForm((atual) => ({
+              ...atual,
+              latitude: "",
+              longitude: "",
+              ...dados,
+            }))
+          }
+        />
         <Campo
           rotulo="Serviço"
           valor={form.busca}
@@ -50,13 +49,26 @@ export default function FiltrosServicos({ aoBuscar, carregando }) {
           placeholder="Ex.: banho"
           maxLength={120}
         />
-        <Campo
-          rotulo="Categoria"
-          valor={form.categoria}
-          aoAlterar={(v) => campo("categoria", v)}
-          placeholder="Ex.: Banho e tosa"
-          maxLength={80}
-        />
+        <label>
+          Categoria
+          <select
+            value={form.categoria}
+            onChange={(e) => campo("categoria", e.target.value)}
+            disabled={categorias.carregando}
+          >
+            <option value="">
+              {categorias.carregando
+                ? "Carregando categorias..."
+                : "Todas as categorias"}
+            </option>
+            {(categorias.dados || []).map((categoria) => (
+              <option key={categoria} value={categoria}>
+                {categoria}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Aviso erro={categorias.erro} />
         <Campo
           rotulo="Preço mínimo"
           tipo="number"
@@ -92,24 +104,6 @@ export default function FiltrosServicos({ aoBuscar, carregando }) {
           aoAlterar={(v) => campo("dia", v)}
         />
         <Campo
-          rotulo="Latitude"
-          tipo="number"
-          valor={form.latitude}
-          aoAlterar={(v) => campo("latitude", v)}
-          min={-90}
-          max={90}
-          step="any"
-        />
-        <Campo
-          rotulo="Longitude"
-          tipo="number"
-          valor={form.longitude}
-          aoAlterar={(v) => campo("longitude", v)}
-          min={-180}
-          max={180}
-          step="any"
-        />
-        <Campo
           rotulo="Raio de busca (km)"
           tipo="number"
           valor={form.raio_km}
@@ -118,18 +112,7 @@ export default function FiltrosServicos({ aoBuscar, carregando }) {
           max={500}
         />
         <div className="row-actions full">
-          <button
-            className="btn btn-secondary"
-            type="button"
-            disabled={localizando}
-            onClick={localizar}
-          >
-            Usar minha localização
-          </button>
-          <button
-            className="btn btn-primary"
-            disabled={carregando || localizando}
-          >
+          <button className="btn btn-primary" disabled={carregando}>
             Buscar serviços
           </button>
         </div>

@@ -41,7 +41,7 @@ def test_cadastro_documentos_e_login(ambiente):
     dados = {
         "nome": "Nova tutora",
         "email": "nova@teste.com",
-        "senha": "senha1234",
+        "senha": "senha1234" * 12,
         "tipo": "TUTOR",
         "documento": "12345678900",
     }
@@ -313,13 +313,13 @@ def test_recuperacao_token_unico_revoga_sessao(ambiente, monkeypatch):
         registro = banco.query(RecuperacaoSenha).one()
         assert registro.token_hash == hash_token(enviados[0])
         assert registro.token_hash != enviados[0]
-    dados = {"token": enviados[0], "senha": "novaSenha123"}
+    dados = {"token": enviados[0], "senha": "novaSenha123" * 12}
     assert cliente.post("/autenticacao/redefinir-senha", json=dados).status_code == 200
     assert cliente.post("/autenticacao/redefinir-senha", json=dados).status_code == 422
     assert cliente.get("/autenticacao/eu", headers=cabecalho(ids["tutor"])).status_code == 401
     assert (
         cliente.post(
-            "/autenticacao/login", json={"email": "tutor@teste.com", "senha": "novaSenha123"}
+            "/autenticacao/login", json={"email": "tutor@teste.com", "senha": dados["senha"]}
         ).status_code
         == 200
     )
@@ -335,7 +335,7 @@ def test_pagamento_valida_valor_assinatura_e_idempotencia(ambiente, monkeypatch)
         chamadas.append(pagamento.id)
         return {
             "id": "pref-teste",
-            "sandbox_init_point": "https://sandbox.mercadopago.com.br/checkout/teste",
+            "init_point": "https://www.mercadopago.com.br/checkout/teste",
         }
 
     monkeypatch.setattr(pagamentos.gateway, "criar_checkout", checkout)
@@ -358,9 +358,13 @@ def test_pagamento_valida_valor_assinatura_e_idempotencia(ambiente, monkeypatch)
         "transaction_amount": 1,
         "currency_id": "BRL",
         "live_mode": False,
+        "collector_id": 42,
         "status": "approved",
         "payment_method_id": "pix",
     }
+    monkeypatch.setattr(
+        pagamentos.gateway, "requisitar", lambda *args, **kwargs: {"id": 42, "tags": ["test_user"]}
+    )
     monkeypatch.setattr(pagamentos.gateway, "consultar_pagamentos", lambda pagamento: [dados])
     caminho = f"/pagamentos/{retorno.json()['id']}/consultar"
     assert cliente.post(caminho, headers=cabecalho(ids["tutor"])).status_code == 409

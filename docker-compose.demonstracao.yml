@@ -1,0 +1,29 @@
+# Banco demonstrativo separado do principal e e-mails restritos ao servidor local; nenhum envio para caixas externas.
+services:
+  correio:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
+  backend:
+    command: sh -c "python -m app.preparar_demonstracao && alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@banco:5432/pet_marketplace_demonstracao
+      SMTP_HOST: correio
+      SMTP_PORT: 1025
+      SMTP_TLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: nao-responda@petmarketplace.test
+    depends_on:
+      correio: { condition: service_started }
+  tarefas:
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@banco:5432/pet_marketplace_demonstracao
+      SMTP_HOST: correio
+      SMTP_PORT: 1025
+      SMTP_TLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: nao-responda@petmarketplace.test

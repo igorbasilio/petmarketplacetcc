@@ -1,3 +1,6 @@
+import api from "../api";
+export const consultarLocalizacao = (consulta) =>
+  api.get("/localizacao", { params: { consulta } });
 export async function consultarCep(cep) {
   const digitos = cep.replace(/\D/g, "");
   if (digitos.length !== 8) throw new Error("Informe um CEP com oito dígitos.");
@@ -27,7 +30,7 @@ export function obterLocalizacao() {
       () =>
         rejeitar(
           new Error(
-            "Não foi possível obter sua localização. Permita o acesso no navegador ou informe as coordenadas.",
+            "Não foi possível obter sua localização. Permita o acesso no navegador ou localize pelo endereço.",
           ),
         ),
       { timeout: 10000, maximumAge: 60000 },

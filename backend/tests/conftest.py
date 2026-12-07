@@ -115,3 +115,12 @@ def ambiente():
 
 def cabecalho(identificador, versao=1):
     return {"Authorization": "Bearer " + criar_token_acesso(identificador, versao)}
+
+
+@pytest.fixture(autouse=True)
+def limpar_limitador():
+    from app.nucleo.limitador import _lock, _registros
+
+    with _lock:
+        _registros.clear()
+    yield

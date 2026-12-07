@@ -67,12 +67,11 @@ export default function PaginaCadastro() {
           maxLength={18}
         />
         <Campo
-          rotulo="Senha (8 a 72 caracteres)"
+          rotulo="Senha (mínimo de 8 caracteres)"
           tipo="password"
           valor={form.senha}
           aoAlterar={(v) => campo("senha", v)}
           minLength={8}
-          maxLength={72}
           required
           autoComplete="new-password"
         />

@@ -31,6 +31,20 @@ def salvar(banco, usuario, dados, identificador=None):
         if identificador
         else Estabelecimento(prestador_id=usuario.id)
     )
+    if dados.endereco_detalhado is not None:
+        endereco = dados.endereco_detalhado
+        if not all(
+            [
+                dados.telefone,
+                endereco.cep,
+                endereco.logradouro,
+                endereco.numero,
+                endereco.bairro,
+                endereco.cidade,
+                endereco.uf,
+            ]
+        ):
+            raise HTTPException(422, "Informe telefone e endereço completo do estabelecimento.")
     valores = dados.model_dump(exclude={"endereco_detalhado"})
     for campo, valor in valores.items():
         setattr(

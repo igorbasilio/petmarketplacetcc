@@ -44,6 +44,22 @@ def resposta(item, media=None, total=0, km=None):
     }
 
 
+def listar_categorias(banco):
+    consulta = (
+        select(Servico.categoria)
+        .join(Servico.estabelecimento)
+        .where(
+            Servico.ativo.is_(True),
+            Estabelecimento.ativo.is_(True),
+            Servico.categoria.is_not(None),
+            func.length(func.trim(Servico.categoria)) > 0,
+        )
+        .distinct()
+        .order_by(Servico.categoria)
+    )
+    return list(banco.scalars(consulta))
+
+
 def buscar(
     banco,
     busca=None,
@@ -58,6 +74,8 @@ def buscar(
 ):
     if (latitude is None) != (longitude is None):
         raise HTTPException(422, "Informe latitude e longitude juntas.")
+    if preco_minimo is not None and preco_maximo is not None and preco_minimo > preco_maximo:
+        raise HTTPException(422, "O preço mínimo não pode superar o preço máximo.")
     medias = (
         select(
             Avaliacao.estabelecimento_id.label("estab_id"),

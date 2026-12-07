@@ -839,3 +839,36 @@ td,
     display: block;
   }
 }
+
+.location-picker {
+  display: grid;
+  gap: 12px;
+}
+.nav-count {
+  float: right;
+  background: #3658f5;
+  color: white;
+  border-radius: 12px;
+  padding: 0 7px;
+}
+.notification-toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(92vw, 560px);
+  background: white;
+  color: #17233e;
+  border: 1px solid #3658f5;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 6px 22px #0002;
+}
+.notification-toast button {
+  float: right;
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+}

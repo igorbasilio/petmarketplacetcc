@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 
 from app.modelos import Notificacao, agora_utc
 
@@ -46,3 +46,32 @@ def marcar_lida(banco, usuario, identificador):
     item.lida_em = item.lida_em or agora_utc()
     banco.commit()
     return {"mensagem": "Notificação marcada como lida."}
+
+
+def resumo(banco, usuario):
+    nao_lidas = banco.scalar(
+        select(func.count())
+        .select_from(Notificacao)
+        .where(Notificacao.usuario_id == usuario.id, Notificacao.lida_em.is_(None))
+    )
+    ultima = banco.scalar(
+        select(Notificacao)
+        .where(Notificacao.usuario_id == usuario.id)
+        .order_by(Notificacao.id.desc())
+        .limit(1)
+    )
+    return {
+        "nao_lidas": nao_lidas,
+        "ultima_id": ultima.id if ultima else 0,
+        "ultima_titulo": ultima.titulo if ultima else None,
+    }
+
+
+def marcar_todas_lidas(banco, usuario):
+    resultado = banco.execute(
+        update(Notificacao)
+        .where(Notificacao.usuario_id == usuario.id, Notificacao.lida_em.is_(None))
+        .values(lida_em=agora_utc())
+    )
+    banco.commit()
+    return {"mensagem": "Notificações marcadas como lidas.", "quantidade": resultado.rowcount}

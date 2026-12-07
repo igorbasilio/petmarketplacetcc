@@ -1,7 +1,8 @@
 import { useState } from "react";
 import Campo from "../../componentes/Campo";
 import Aviso from "../../componentes/Aviso";
-import { consultarCep, obterLocalizacao } from "../../servicos/localizacao";
+import { consultarCep } from "../../servicos/localizacao";
+import LocalizacaoPorEndereco from "../busca/LocalizacaoPorEndereco";
 
 export default function FormularioEstabelecimento({
   inicial,
@@ -38,14 +39,26 @@ export default function FormularioEstabelecimento({
   const campo = (nome, valor) =>
     setForm((atual) => ({ ...atual, [nome]: valor }));
   const local = (nome, valor) =>
-    setEndereco((atual) => ({ ...atual, [nome]: valor }));
+    setEndereco((atual) => ({
+      ...atual,
+      ...(["cep", "logradouro", "numero", "bairro", "cidade", "uf"].includes(
+        nome,
+      )
+        ? { latitude: "", longitude: "" }
+        : {}),
+      [nome]: valor,
+    }));
   async function consultar(operacao) {
     setErro("");
     setConsultando(true);
     try {
-      setEndereco((atual) => atual);
       const dados = await operacao();
-      setEndereco((atual) => ({ ...atual, ...dados }));
+      setEndereco((atual) => ({
+        ...atual,
+        latitude: "",
+        longitude: "",
+        ...dados,
+      }));
     } catch (falha) {
       setErro(falha.message);
     } finally {
@@ -124,14 +137,6 @@ export default function FormularioEstabelecimento({
         >
           Consultar CEP
         </button>
-        <button
-          type="button"
-          disabled={consultando}
-          className="btn btn-secondary"
-          onClick={() => consultar(obterLocalizacao)}
-        >
-          Usar localização do dispositivo
-        </button>
       </div>
       <Campo
         rotulo="Logradouro"
@@ -175,28 +180,30 @@ export default function FormularioEstabelecimento({
         pattern="[A-Z]{2}"
         maxLength={2}
       />
-      <Campo
-        rotulo="Latitude (opcional)"
-        tipo="number"
-        valor={endereco.latitude}
-        aoAlterar={(v) => local("latitude", v)}
-        min={-90}
-        max={90}
-        step="any"
-      />
-      <Campo
-        rotulo="Longitude (opcional)"
-        tipo="number"
-        valor={endereco.longitude}
-        aoAlterar={(v) => local("longitude", v)}
-        min={-180}
-        max={180}
-        step="any"
+      <LocalizacaoPorEndereco
+        endereco={[
+          endereco.logradouro,
+          endereco.numero,
+          endereco.bairro,
+          endereco.cidade,
+          endereco.uf,
+          endereco.cep,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        localizada={endereco.latitude !== "" && endereco.longitude !== ""}
+        aoLocalizar={(dados) =>
+          setEndereco((atual) => ({
+            ...atual,
+            latitude: "",
+            longitude: "",
+            ...dados,
+          }))
+        }
       />
       <p className="full">
-        Use a localização do dispositivo apenas se estiver no endereço do
-        estabelecimento. As coordenadas permitem aparecer nas buscas por
-        proximidade.
+        Localize o endereço para aparecer nas buscas por proximidade. Use a
+        localização do dispositivo apenas se estiver no estabelecimento.
       </p>
       <label className="full">
         Descrição

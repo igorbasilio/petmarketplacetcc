@@ -28,7 +28,7 @@ export default function RedefinirSenha() {
   return (
     <LayoutAutenticacao
       titulo="Nova senha"
-      descricao="Escolha uma senha de 8 a 72 caracteres"
+      descricao="Escolha uma senha com no mínimo 8 caracteres"
     >
       <Aviso erro={operacao.erro} />
       <form onSubmit={enviar}>
@@ -38,7 +38,6 @@ export default function RedefinirSenha() {
           valor={senha}
           aoAlterar={setSenha}
           minLength={8}
-          maxLength={72}
           required
           autoComplete="new-password"
         />

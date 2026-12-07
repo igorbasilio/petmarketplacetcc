@@ -1,10 +1,23 @@
-# Pet Marketplace TCC — versão 0.7
+# Pet Marketplace TCC — versão 1.0
 
 Marketplace para tutores e prestadores, com backend FastAPI/Python, PostgreSQL e frontend React.
 
-A descrição completa do escopo implementado, das decisões do banco e das próximas etapas está em [docs/IMPLEMENTACAO_70.md](docs/IMPLEMENTACAO_70.md).
+A implementação final, os fluxos novos e as instruções de demonstração estão em [docs/IMPLEMENTACAO_FINAL.md](docs/IMPLEMENTACAO_FINAL.md). O registro da etapa anterior foi preservado em docs/IMPLEMENTACAO_70.md.
 
-## Executar com Docker no WSL
+## Demonstração com recuperação de senha funcionando
+
+```bash
+unset DOCKER_HOST
+docker context use default
+docker compose -f docker-compose.yml -f docker-compose.demonstracao.yml up -d --build --renew-anon-volumes
+```
+
+Esse modo usa o banco separado `pet_marketplace_demonstracao` e preserva o banco principal. Interface em http://localhost:5173 e caixa local de e-mails em http://localhost:8025. Solicite a recuperação na aplicação e abra o e-mail no painel local. Esse modo não envia e-mails para caixas externas.
+
+## Executar com Docker no WSL usando o banco principal
+
+A opção abaixo executa migrações no banco principal. Para manter esse banco sem alterações, utilize exclusivamente o modo de demonstração acima.
+
 
 Na raiz do projeto:
 
@@ -112,6 +125,10 @@ MERCADO_PAGO_WEBHOOK_SECRET=segredo-gerado-na-configuracao-de-webhooks
 PUBLIC_API_URL=https://endereco-publico-da-api
 PAYMENT_SANDBOX=true
 ```
+
+Para testar, use o Access Token da conta de teste **Vendedor** e mantenha `PAYMENT_SANDBOX=true`. Abra uma janela anônima e entre no Mercado Pago com a conta de teste **Comprador**, diferente do vendedor, antes de concluir a compra. Para aprovação, use um cartão de teste com titular `APRO` e CPF `12345678909`.
+
+O redirecionamento usa `init_point` também nos testes com essas contas. O campo `sandbox_init_point` não é utilizado; o ambiente é validado pela conta recebedora autenticada (`/users/me`), cuja identidade deve corresponder ao `collector_id` do pagamento. Em testes, a conta deve possuir a marca `test_user`, pois o Checkout Pro dessas contas também pode retornar `live_mode=true`. Em produção, contas de teste são recusadas e `live_mode` deve ser verdadeiro. Links antigos são atualizados a partir da mesma preferência ao clicar em continuar no checkout, sem criar outra cobrança.
 
 Cadastre o webhook de pagamentos no Mercado Pago:
 

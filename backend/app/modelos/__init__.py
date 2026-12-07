@@ -12,4 +12,5 @@ from app.modelos.pagamento import Pagamento
 from app.modelos.pet import AlergiaPet, Pet
 from app.modelos.recuperacao_senha import RecuperacaoSenha
 from app.modelos.servico import Servico
+from app.modelos.urgencia import SolicitacaoUrgencia
 from app.modelos.usuario import PrestadorServico, Tutor, Usuario
